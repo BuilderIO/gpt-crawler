@@ -4,7 +4,7 @@ import { readFile, writeFile } from "fs/promises";
 import { glob } from "glob";
 import { Config, configSchema } from "./config.js";
 import { Page } from "playwright";
-import { isWithinTokenLimit } from "gpt-tokenizer";
+import { encodeGenerator } from "gpt-tokenizer";
 import { PathLike } from "fs";
 
 let pageCounter = 0;
@@ -158,6 +158,19 @@ export async function crawl(config: Config) {
   }
 }
 
+function countPageTokens(text: string, limit: number): number | false {
+  // Crawled text can quote markers like <|endoftext|> as ordinary text.
+  const chunks = encodeGenerator(text, {
+    disallowedSpecial: new Set<string>(),
+  });
+  let count = 0;
+  for (const chunk of chunks) {
+    count += chunk.length;
+    if (count > limit) return false;
+  }
+  return count;
+}
+
 export async function write(config: Config) {
   let nextFileNameString: PathLike = "";
   const jsonFiles = await glob("storage/datasets/default/*.json", {
@@ -199,7 +212,7 @@ export async function write(config: Config) {
     data: Record<string, any>,
   ): Promise<void> => {
     const contentString: string = JSON.stringify(data);
-    const tokenCount: number | false = isWithinTokenLimit(
+    const tokenCount = countPageTokens(
       contentString,
       config.maxTokens || Infinity,
     );
