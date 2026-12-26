@@ -85,7 +85,7 @@ type Config = {
   selector: string;
   /** Don't crawl more than this many pages */
   maxPagesToCrawl: number;
-  /** File name for the finished data */
+  /** Base file name for the numbered JSON files */
   outputFileName: string;
   /** Optional resources to exclude
    *
@@ -110,7 +110,7 @@ npm start
 
 #### [Running in a container with Docker](./containerapp/README.md)
 
-To obtain the `output.json` with a containerized execution, go into the `containerapp` directory and modify the `config.ts` as shown above. The `output.json`file should be generated in the data folder. Note: the `outputFileName` property in the `config.ts` file in the `containerapp` directory is configured to work with the container.
+Edit [containerapp/data/config.ts](containerapp/data/config.ts) as shown above. Keep `outputFileName` set to `"../data/output.json"` to find the numbered files in `containerapp/data/`, starting with `output-1.json`.
 
 #### Running as an API
 
@@ -126,7 +126,9 @@ To modify the environment you can copy over the `.env.example` to `.env` and set
 
 ### Upload your data to OpenAI
 
-The crawl will generate a file called `output.json` at the root of this project. Upload that [to OpenAI](https://platform.openai.com/docs/assistants/overview) to create your custom assistant or custom GPT.
+With `outputFileName: "output.json"`, the first file from `npm start` is `output-1.json` in the project root, even when all results fit in one file. If `maxFileSize` or `maxTokens` splits the results into batches, the same run continues with `output-2.json`, `output-3.json`, and so on. You don't need to restart the crawler or set a page offset.
+
+Look for lines like `Wrote 12 items to output-1.json` in the current run's log. Upload each file listed there [to OpenAI](https://platform.openai.com/docs/assistants/overview) to create your custom assistant or custom GPT.
 
 #### Create a custom GPT
 
@@ -139,8 +141,8 @@ Use this option for UI access to your generated knowledge that you can easily sh
 3. Choose "My GPTs" in the menu
 4. Choose "Create a GPT"
 5. Choose "Configure"
-6. Under "Knowledge" choose "Upload a file" and upload the file you generated
-7. if you get an error about the file being too large, you can try to split it into multiple files and upload them separately using the option maxFileSize in the config.ts file or also use tokenization to reduce the size of the file with the option maxTokens in the config.ts file
+6. Under "Knowledge" choose "Upload a file" and upload each numbered file
+7. If a file is too large to upload, try a smaller `maxFileSize` (in MB) or `maxTokens` in `config.ts` and run the crawler again. Check the results before uploading. A file can exceed `maxFileSize`, and a single record over `maxTokens` can be skipped.
 
 ![Gif of how to upload a custom GPT](https://github.com/BuilderIO/gpt-crawler/assets/844291/22f27fb5-6ca5-4748-9edd-6bcf00b408cf)
 
@@ -150,7 +152,7 @@ Use this option for API access to your generated knowledge that you can integrat
 
 1. Go to [https://platform.openai.com/assistants](https://platform.openai.com/assistants)
 2. Click "+ Create"
-3. Choose "upload" and upload the file you generated
+3. Choose "upload" and upload each numbered file
 
 ![Gif of how to upload to an assistant](https://github.com/BuilderIO/gpt-crawler/assets/844291/06e6ad36-e2ba-4c6e-8d5a-bf329140de49)
 
